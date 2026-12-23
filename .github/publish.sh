@@ -8,6 +8,17 @@ tag="$1"
 semester_tag="${2:-}"
 images=("$GHCR_IMAGE" "$DOCKERHUB_IMAGE")
 
+# Retry, as uploads to the registries fail now and then.
+push() {
+    local attempt
+    for attempt in 1 2 3; do
+        docker push "$1" && return
+        echo "::warning::Push of $1 failed (attempt $attempt of 3)"
+        sleep $((attempt * 10))
+    done
+    return 1
+}
+
 if [ -n "$semester_tag" ]; then
     if ! [[ "$semester_tag" =~ ^fomaud-(ws|ss)[0-9]{4}$ ]]; then
         echo "::error::Invalid semester tag '$semester_tag', expected e.g. fomaud-ws2026"
@@ -27,6 +38,6 @@ fi
 for image in "${images[@]}"; do
     for target in "$tag" ${semester_tag:+"$semester_tag"}; do
         docker tag "devenv:$tag" "$image:$target"
-        docker push "$image:$target"
+        push "$image:$target"
     done
 done
