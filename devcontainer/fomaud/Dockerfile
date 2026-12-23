@@ -14,6 +14,9 @@ LABEL   org.opencontainers.image.description="Dev and build environment for AuD 
 LABEL   org.opencontainers.image.source=https://github.com/tak289/devenv
 LABEL   org.opencontainers.image.licenses=MIT
 
+## With Ninja installed, the CMake extension of VS Code would prefer it; the course uses "make".
+LABEL   devcontainer.metadata='[{"customizations":{"vscode":{"settings":{"cmake.generator":"Unix Makefiles"}}}}]'
+
 ## Vars
 ARG     USERNAME=dev
 ARG     USER_UID=1000
@@ -22,6 +25,7 @@ ARG     USER_GID=$USER_UID
 ######## Build
 
 ENV     DEBIAN_FRONTEND=noninteractive
+ENV     LANG=C.UTF-8
 
 ## Update all packages
 RUN     apt-get -q update --fix-missing && apt-get -qy upgrade 
@@ -31,16 +35,22 @@ RUN     apt-get -qy install --no-install-recommends \
         sudo \
         adduser \
         git \
-        bash
+        bash \
+        curl \
+        less \
+        nano
 
 ## C/C++ Development environment
 RUN     apt-get -qy install --no-install-recommends \
         cmake \
-        build-essential
+        ninja-build \
+        build-essential \
+        clang-format
 
 ## C/C++ - Boost
 RUN     apt-get -qy install --no-install-recommends \
-        libboost-all-dev
+        libboost-dev \
+        libboost-log-dev
 
 ## C/C++ - Additional libraries
 RUN     apt-get -qy install --no-install-recommends \
@@ -59,7 +69,8 @@ RUN     apt-get -qy install --no-install-recommends \
 RUN     apt-get -qy install --no-install-recommends \
         python3 \
         python3-venv \
-        python3-pip
+        python3-pip \
+        python3-tk
 ENV     VIRTUAL_ENV=/opt/venv
 
 ## Remove default system user

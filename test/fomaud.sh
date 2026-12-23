@@ -43,12 +43,15 @@ make
 valgrind -q --error-exitcode=1 ./hello_c
 gdb --version | head -1
 doxygen --version
+clang-format --version
+ninja --version
+[ "$(locale charmap)" = "UTF-8" ]
 
 python3 - <<'EOF'
 import importlib
 
 MODULES = ["pandas", "numpy", "scipy", "jupyter", "matplotlib.pyplot", "networkx",
-           "pyvis.network", "pygraphviz"]
+           "pyvis.network", "graphviz", "pygraphviz", "tkinter"]
 for name in MODULES:
     importlib.import_module(name)
 
@@ -56,6 +59,9 @@ import pygraphviz
 graph = pygraphviz.AGraph()
 graph.add_edge("a", "b")
 graph.draw("graph.png", prog="dot")
+
+import graphviz
+graphviz.Source("digraph { a -> b }").render("graph2", format="png")
 print("Python works:", ", ".join(MODULES))
 EOF
 jupyter --version > /dev/null
