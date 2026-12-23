@@ -40,6 +40,8 @@ jobs:
           - {image: latex, dist: ubuntu, variant: resolute, tag: latex-ubuntu.resolute}
           - {image: java, dist: debian, variant: trixie, java: 21, tag: openjdk21-debian.trixie}
           - {image: java, dist: ubuntu, variant: resolute, java: 21, tag: openjdk21-ubuntu.resolute}
+          - {image: java, dist: debian, variant: trixie, java: 25, tag: openjdk25-debian.trixie}
+          - {image: java, dist: ubuntu, variant: resolute, java: 25, tag: openjdk25-ubuntu.resolute}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7

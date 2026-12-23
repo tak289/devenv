@@ -17,7 +17,6 @@ FROM    ${REPO}${DIST}:${VARIANT}  AS buildenv
 LABEL   org.opencontainers.image.title="java"
 LABEL   org.opencontainers.image.version="1.4.0"
 LABEL   org.opencontainers.image.authors="tak289 <50550259+tak289@users.noreply.github.com>"
-LABEL   org.opencontainers.image.description="Dev and build environment for Java development."
 LABEL   org.opencontainers.image.source=https://github.com/tak289/devenv
 LABEL   org.opencontainers.image.licenses=MIT
 
@@ -28,6 +27,8 @@ ARG     USER_GID
 ARG     JAVA_VENDOR
 ARG     JAVA_VERSION
 ARG     JAVA_VARIANT
+
+LABEL   org.opencontainers.image.description="Dev and build environment for Java ${JAVA_VERSION} development."
 
 ######## Build
 
