@@ -15,12 +15,11 @@ ARG     USER_GID=$USER_UID
 FROM    ${REPO}${DIST}:${VARIANT}  AS buildenv
 
 LABEL   org.opencontainers.image.title="java"
-LABEL   org.opencontainers.image.version="1.3.0"
+LABEL   org.opencontainers.image.version="1.4.0"
 LABEL   org.opencontainers.image.authors="tak289 <50550259+tak289@users.noreply.github.com>"
 LABEL   org.opencontainers.image.description="Dev and build environment for Java development."
 LABEL   org.opencontainers.image.source=https://github.com/tak289/devenv
 LABEL   org.opencontainers.image.licenses=MIT
-LABEL   org.opencontainers.image.revision="${GITHUB_SHA}"
 
 ## Vars // emptied after FROM!
 ARG     USERNAME
@@ -50,7 +49,7 @@ RUN     apt-get -qy install --no-install-recommends \
         maven
 
 ## Remove default system user
-COPY    removesystemuser.sh /opt/removesystemuser.sh
+COPY    shared/removesystemuser.sh /opt/removesystemuser.sh
 RUN     /opt/removesystemuser.sh
 
 ## Setup non-root dev user

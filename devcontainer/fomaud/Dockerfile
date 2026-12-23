@@ -8,12 +8,11 @@ ARG     VARIANT="resolute"
 FROM    ${DIST}:${VARIANT}  AS buildenv
 
 LABEL   org.opencontainers.image.title="fomaud"
-LABEL   org.opencontainers.image.version="1.3.0"
+LABEL   org.opencontainers.image.version="1.4.0"
 LABEL   org.opencontainers.image.authors="tak289 <50550259+tak289@users.noreply.github.com>"
 LABEL   org.opencontainers.image.description="Dev and build environment for AuD lecture."
 LABEL   org.opencontainers.image.source=https://github.com/tak289/devenv
 LABEL   org.opencontainers.image.licenses=MIT
-LABEL   org.opencontainers.image.revision="${GITHUB_SHA}"
 
 ## Vars
 ARG     USERNAME=dev
@@ -64,7 +63,7 @@ RUN     apt-get -qy install --no-install-recommends \
 ENV     VIRTUAL_ENV=/opt/venv
 
 ## Remove default system user
-COPY    removesystemuser.sh /opt/removesystemuser.sh
+COPY    shared/removesystemuser.sh /opt/removesystemuser.sh
 RUN     /opt/removesystemuser.sh
 
 ## Setup non-root dev user
@@ -77,7 +76,7 @@ RUN     echo $USERNAME ALL=\(root\) NOPASSWD:ALL > /etc/sudoers.d/$USERNAME && \
 
 # Python - Create venv dir
 RUN     mkdir $VIRTUAL_ENV
-COPY    requirements.txt $VIRTUAL_ENV/requirements.txt
+COPY    fomaud/requirements.txt $VIRTUAL_ENV/requirements.txt
 
 # Setting up virtual env
 RUN     umask 0022 && python3 -m venv $VIRTUAL_ENV

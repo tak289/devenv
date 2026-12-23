@@ -1,0 +1,97 @@
+name: devcontainers
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+  schedule:
+    - cron: "42 4 * * *"
+  workflow_dispatch:
+    inputs:
+      semester_tag:
+        description: "Also publish fomaud (ubuntu.resolute) under this new, fixed tag, e.g. fomaud-ws2026"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  GHCR_IMAGE: ghcr.io/tak289/devenv
+  DOCKERHUB_IMAGE: docker.io/takker289/devenv
+  # Only main publishes; everything else just builds and tests.
+  PUBLISH: ${{ github.ref == 'refs/heads/main' }}
+
+jobs:
+  image:
+    name: ${{ matrix.tag }}
+    # Pull requests from this repository are already covered by the push event.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {image: fomaud, dist: debian, variant: trixie, tag: fomaud-debian.trixie}
+          - {image: fomaud, dist: ubuntu, variant: resolute, tag: fomaud-ubuntu.resolute, semester: true}
+          - {image: latex, dist: debian, variant: trixie, tag: latex-debian.trixie}
+          - {image: latex, dist: ubuntu, variant: resolute, tag: latex-ubuntu.resolute}
+          - {image: java, dist: debian, variant: trixie, java: 21, tag: openjdk21-debian.trixie}
+          - {image: java, dist: ubuntu, variant: resolute, java: 21, tag: openjdk21-ubuntu.resolute}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      # The docker driver keeps a single copy: the tested image is exactly the published one.
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+        with:
+          driver: docker
+
+      - name: Set build date
+        run: echo "BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+
+      - name: Build image
+        uses: docker/build-push-action@v7
+        with:
+          context: devcontainer
+          file: devcontainer/${{ matrix.image }}/Dockerfile
+          push: false
+          load: true
+          build-args: |
+            DIST=${{ matrix.dist }}
+            VARIANT=${{ matrix.variant }}
+            ${{ matrix.java && format('JAVA_VERSION={0}', matrix.java) || '' }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created=${{ env.BUILD_DATE }}
+          tags: devenv:${{ matrix.tag }}
+
+      - name: Test image
+        run: |
+          docker run --rm --user dev -v "$PWD/test:/test:ro" -e JAVA_VERSION="${{ matrix.java }}" \
+            "devenv:${{ matrix.tag }}" bash "/test/${{ matrix.image }}.sh"
+
+      - name: Login to Docker Hub
+        if: env.PUBLISH == 'true'
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Login to GitHub Container Registry
+        if: env.PUBLISH == 'true'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish image
+        if: env.PUBLISH == 'true'
+        env:
+          TAG: ${{ matrix.tag }}
+          SEMESTER_TAG: ${{ matrix.semester && inputs.semester_tag || '' }}
+        run: bash .github/publish.sh "$TAG" "$SEMESTER_TAG"
